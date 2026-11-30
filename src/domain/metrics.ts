@@ -304,7 +304,11 @@ export function computePullMetrics(
 }
 
 export function computeCiHealth(runs: readonly RawCiRunSample[]): CiHealthMetrics {
-  const completed = runs.filter((r) => r.conclusion !== null);
+  // A skipped run (an `if:` that did not match, such as a comment-triggered
+  // job) neither passed nor failed, so it is left out of CI health.
+  const completed = runs.filter(
+    (r) => r.conclusion !== null && r.conclusion !== 'skipped'
+  );
   const passing = completed.filter(
     (r) => r.conclusion === 'success' || r.conclusion === 'neutral'
   );
