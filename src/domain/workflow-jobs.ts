@@ -17,6 +17,15 @@ const AGENT_KEY_PATTERN =
 const AGENT_SHELL_PATTERN =
   /(?:\b(?:allowed_tools|allowedTools|allowed-tools|claude_args)\b[^\n]*\bBash\b|--allowedTools[^\n]*\bBash\b|\bBash\(|--dangerously-skip-permissions|--yolo\b|danger-full-access|\bshell\s*:\s*true\b)/;
 
+/** A disallowed-tools flag or key and its value, which never grants a tool. */
+const DISALLOWED_TOOLS_PATTERN =
+  /(?:--disallowedTools|\bdisallowed_tools|\bdisallowedTools|\bdisallowed-tools)\b(?:\s*[:=]\s*|\s+)(?:"[^"\n]*"|'[^'\n]*'|[^\s'"]+)/g;
+
+/** Whether a job grants a coding agent shell tools (a disallowed Bash does not count). */
+function grantsAgentShellTools(text: string): boolean {
+  return AGENT_SHELL_PATTERN.test(text.replace(DISALLOWED_TOOLS_PATTERN, ''));
+}
+
 const INSTALL_PATTERN =
   /\b(?:npm\s+(?:ci|install|i)\b|yarn\s+install\b|^\s*(?:run\s*:\s*)?yarn\s*$|pnpm\s+(?:install|i)\b|bun\s+install\b|(?:python3?\s+-m\s+)?pip3?\s+install\b|uv\s+(?:sync|pip\s+install)\b|poetry\s+install\b|pipenv\s+install\b|cargo\s+(?:build|install|fetch|test|run)\b)/m;
 
@@ -166,7 +175,7 @@ export function summarizeWorkflowJobs(content: string): WorkflowJobSummary[] {
       usesSecrets: headerSecrets || referencesRepositorySecrets(job.text),
       usesAgentApiKey,
       isAgentJob: AGENT_ACTION_PATTERN.test(job.text) || usesAgentApiKey,
-      agentShellTools: AGENT_SHELL_PATTERN.test(job.text),
+      agentShellTools: grantsAgentShellTools(job.text),
       installsPackages: INSTALL_PATTERN.test(job.text),
       runsPackageScripts: SCRIPT_PATTERN.test(job.text),
       usesCheckout: checkoutSteps.length > 0,
