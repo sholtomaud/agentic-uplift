@@ -177,6 +177,12 @@ export interface RepoProfile {
   /** Lockfile packages flagged `hasInstallScript: true` (package names only). */
   readonly installScriptPackages?: readonly string[];
   readonly branchProtectionEnabled: boolean | null;
+  /** Repository label names (GitHub mode; undefined offline). */
+  readonly labelNames?: readonly string[] | null;
+  /** GitHub Pages is enabled (GitHub mode; null when the token cannot tell). */
+  readonly pagesEnabled?: boolean | null;
+  /** "Allow auto-merge" repository setting (null when the token cannot see it). */
+  readonly allowAutoMerge?: boolean | null;
   readonly workflows: readonly WorkflowSummary[];
   /** Optional live operational metrics (null when running purely offline/local). */
   readonly ciPassRate: number | null;

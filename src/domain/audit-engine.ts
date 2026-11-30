@@ -188,6 +188,13 @@ function buildBranchRulesetCommand(
   ].join('\n');
 }
 
+const TAMPER_LABELS = [
+  'allow-test-change',
+  'allow-harness-change',
+  'agentic-uplift',
+  'agent-ready',
+] as const;
+
 function buildTamperLabelsCommand(repository: string): string {
   const slug = repoSlug(repository);
   return [
@@ -1146,7 +1153,9 @@ export function buildManualUpliftCommands(
     id: 'tamper-labels',
     title: 'Create tamper-override & autonomous-triage labels',
     category: 'labels',
-    status: 'recommended',
+    status: TAMPER_LABELS.every((name) => profile.labelNames?.includes(name))
+      ? 'done'
+      : 'recommended',
     check_id: 'pr-tamper-gate',
     why: 'Enables maintainer-controlled override labels (allow-test-change, allow-harness-change) and agent issue queues (agentic-uplift, agent-ready).',
     command: buildTamperLabelsCommand(profile.repository),
@@ -1156,11 +1165,23 @@ export function buildManualUpliftCommands(
     id: 'github-pages',
     title: 'Enable GitHub Pages (GitHub Actions source) for live cockpit & JSON API',
     category: 'github-settings',
-    status: 'recommended',
+    status: profile.pagesEnabled === true ? 'done' : 'recommended',
     check_id: null,
     why: 'Publishes data/{status,audit,proof,gate}.json, schemas/*-v1.json, llms.txt, and the flight-deck cockpit.',
     command: `gh api --method POST repos/${slug}/pages -f build_type=workflow || gh api --method PUT repos/${slug}/pages -f build_type=workflow`,
   });
+
+  if (profile.hasDependabot) {
+    commands.push({
+      id: 'allow-auto-merge',
+      title: 'Allow auto-merge so Dependabot updates merge once checks pass',
+      category: 'github-settings',
+      status: profile.allowAutoMerge === true ? 'done' : 'recommended',
+      check_id: null,
+      why: 'Lets `gh pr merge --auto` queue routine dependency updates behind the required checks instead of waiting for a person.',
+      command: `gh api --method PATCH repos/${slug} -F allow_auto_merge=true`,
+    });
+  }
 
   const hookCheck = checkById.get('git-hooks');
   commands.push({
