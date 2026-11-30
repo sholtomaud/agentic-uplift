@@ -1224,14 +1224,66 @@ export function buildManualUpliftCommands(
   return commands;
 }
 
+const SELF_CLI = 'node src/cli.ts';
+const SIBLING_CLI = 'node ../agentic-uplift/src/cli.ts';
+
+function isAgenticUpliftItself(repository: string): boolean {
+  return repository === 'agentic-uplift' || repository.endsWith('/agentic-uplift');
+}
+
+/**
+ * Rewrites `node src/cli.ts …` (a path that exists only in this repository)
+ * for an audited repository: run the CLI from an agentic-uplift clone beside
+ * it, pointed back at the repository with `--repo .`.
+ */
+export function upliftCommand(command: string, repository: string): string {
+  if (isAgenticUpliftItself(repository)) return command;
+  return command
+    .split(/( && |\n)/)
+    .map((part) =>
+      part.startsWith(`${SELF_CLI} `)
+        ? `${SIBLING_CLI}${part.slice(SELF_CLI.length)} --repo .`
+        : part
+    )
+    .join('');
+}
+
+function localizeCommands(
+  repository: string,
+  checks: readonly AuditCheck[],
+  commands: readonly ManualUpliftCommand[]
+): { checks: AuditCheck[]; commands: ManualUpliftCommand[] } {
+  return {
+    checks: checks.map((c) => ({
+      ...c,
+      verify_command: upliftCommand(c.verify_command, repository),
+      fixes: c.fixes.map((f) => ({ ...f, content: upliftCommand(f.content, repository) })),
+    })),
+    commands: commands.map((m) => ({
+      ...m,
+      // `hooks install` only sets core.hooksPath; git alone does that.
+      command:
+        m.id === 'local-hooks' && !isAgenticUpliftItself(repository)
+          ? 'git config core.hooksPath .githooks'
+          : upliftCommand(m.command, repository),
+    })),
+  };
+}
+
 export function buildAuditReport(
   profile: RepoProfile,
   mode: 'local' | 'github',
   now: Date
 ): AuditReport {
-  const checks = runUpliftAudit(profile, mode);
-  const readiness = scoreAuditChecks(checks);
-  const manual_commands = buildManualUpliftCommands(profile, checks);
+  const rawChecks = runUpliftAudit(profile, mode);
+  const readiness = scoreAuditChecks(rawChecks);
+  const localized = localizeCommands(
+    profile.repository,
+    rawChecks,
+    buildManualUpliftCommands(profile, rawChecks)
+  );
+  const checks = localized.checks;
+  const manual_commands = localized.commands;
   return {
     schema_version: 1,
     generated_at: now.toISOString().replace(/\.\d+Z$/, 'Z'),
