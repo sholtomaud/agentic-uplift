@@ -131,8 +131,18 @@ export async function collectGitHubTelemetry(
   extraAgentLogins: readonly string[] = [],
   now = new Date()
 ): Promise<GitHubTelemetry> {
-  const [rawIssues, rawPulls, rawRuns, rawReleases, protectionRes, rawCommits, rulesRes] =
-    await Promise.all([
+  const [
+    rawIssues,
+    rawPulls,
+    rawRuns,
+    rawReleases,
+    protectionRes,
+    rawCommits,
+    rulesRes,
+    rawRepo,
+    rawLabels,
+    pagesRes,
+  ] = await Promise.all([
       client.rest(`/repos/${repository}/issues?state=all&per_page=100`),
       client.rest(`/repos/${repository}/pulls?state=all&per_page=100`),
       client.rest(
@@ -151,6 +161,11 @@ export async function collectGitHubTelemetry(
       client.restWithStatus(
         `/repos/${repository}/rules/branches/${encodeURIComponent(baseProfile.defaultBranch)}`
       ),
+      // Repository settings a maintainer turns on by hand, so the manual
+      // commands can show them as done.
+      client.rest(`/repos/${repository}`),
+      client.rest(`/repos/${repository}/labels?per_page=100`),
+      client.restWithStatus(`/repos/${repository}/pages`),
     ]);
 
   // Default-branch commits: structured authors, trailers, and squash messages.
@@ -341,10 +356,29 @@ export async function collectGitHubTelemetry(
     caveat: ATTRIBUTION_CAVEAT,
   };
 
+  const labelNames = Array.isArray(rawLabels)
+    ? rawLabels
+        .filter(isRecord)
+        .map((label) => readString(label, 'name'))
+        .filter((name) => name !== '')
+    : null;
+  const pagesEnabled = pagesRes.ok
+    ? isRecord(pagesRes.data)
+    : pagesRes.status === 404
+      ? false
+      : null;
+  const allowAutoMerge =
+    isRecord(rawRepo) && typeof rawRepo.allow_auto_merge === 'boolean'
+      ? rawRepo.allow_auto_merge
+      : null;
+
   const enrichedProfile: RepoProfile = {
     ...baseProfile,
     repository,
     branchProtectionEnabled,
+    labelNames,
+    pagesEnabled,
+    allowAutoMerge,
     ciPassRate: ci.pass_rate,
     ciFailingNow: ci.failing_workflows,
     closedIssuesCount: issues.closed,
