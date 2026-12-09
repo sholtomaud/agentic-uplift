@@ -29,6 +29,7 @@ import {
   generateAndWriteProofLock,
   loadLockfileFromDisk,
   loadUpliftConfig,
+  readUpliftConfig,
   verifyRepositoryProof,
 } from './core/proof-io.ts';
 import { buildAuditReport } from './domain/audit-engine.ts';
@@ -728,6 +729,13 @@ export async function runCli(argv: readonly string[]): Promise<number> {
 
   if (command === 'proof') {
     if (subcommand === 'lock') {
+      const configLoad = readUpliftConfig(root);
+      if (configLoad.status === 'invalid') {
+        console.error(
+          `uplift.config.json is invalid, refusing to seal with defaults:\n  - ${configLoad.errors.join('\n  - ')}`
+        );
+        return 1;
+      }
       const existing = loadLockfileFromDisk(root);
       const archRes = runArchCheck(root);
       const unitFiles = [

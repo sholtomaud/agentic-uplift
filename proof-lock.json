@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "rootSha256": "d66dbe682565f10e2e9586885f5bfe76b78739a16bd6e1e59c054bbffd1b2f26",
+  "rootSha256": "8607e76b4ed3b92c89ac7150cbdaae060df9a1656c9e5c940b7fc61bbf9d0261",
   "metricFloors": {
-    "minUnitTests": 108,
+    "minUnitTests": 143,
     "minPropertyTests": 10,
     "minArchRules": 9,
     "maxSkippedTests": 0
@@ -51,7 +51,7 @@
     {
       "path": "src/core/proof-io.ts",
       "zone": "harness",
-      "sha256": "d7390c187dde53b17998e068e52cd67497bf3dda62900014105040f25cb6e52a"
+      "sha256": "e73c6ef83d77a8c19bcc46d285c58e0e00f552af6cff083de49637ec66f8a1cf"
     },
     {
       "path": "src/domain/proof-verifier.ts",
@@ -114,9 +114,19 @@
       "sha256": "a7137e064d7744b85f9b1d48d7989a758b527ccc3c7cd23fdc327bd8357404e7"
     },
     {
+      "path": "tests/unit/action-marketplace.test.ts",
+      "zone": "tests",
+      "sha256": "fa523fb48541bd4e97d499eef0a0fbd67dd9d4602ca41e9733fc5e610cb64aa8"
+    },
+    {
       "path": "tests/unit/agent-attribution.test.ts",
       "zone": "tests",
       "sha256": "acc8eea5de96baf4db6be5fd0204eb14fcf294f8c2ef809ee35553b124fc0e04"
+    },
+    {
+      "path": "tests/unit/agent-shell-tools.test.ts",
+      "zone": "tests",
+      "sha256": "50c0718be3b6a971dceb36e36f834f7fbe221ff030981f34f36cd03f6b49fe13"
     },
     {
       "path": "tests/unit/arch-check.test.ts",
@@ -142,6 +152,16 @@
       "path": "tests/unit/check-rules.test.ts",
       "zone": "tests",
       "sha256": "7c51c36f5d72a9cdeb1e86806534f2e7f086252bd14948a19e5d6153903be76c"
+    },
+    {
+      "path": "tests/unit/ci-health-skipped.test.ts",
+      "zone": "tests",
+      "sha256": "f8cb3f715afe3fc68e8053bd542dfd505640640351097a0896872c099791d32d"
+    },
+    {
+      "path": "tests/unit/cli-commands-other-repos.test.ts",
+      "zone": "tests",
+      "sha256": "19fe80a2ca1160891acf2c04b1c41778bb77f440ce33d72e7722caedcb43f284"
     },
     {
       "path": "tests/unit/cli.test.ts",
@@ -179,6 +199,11 @@
       "sha256": "eb0702d9a30e4a75008b39fa62380fc3cc49e5585b947eb440460325daa120f2"
     },
     {
+      "path": "tests/unit/proof-base-ref.test.ts",
+      "zone": "tests",
+      "sha256": "7fc7de86dce5e5f7e51eacb84971d5481ab4e0eb426878320eb8b514f346173c"
+    },
+    {
       "path": "tests/unit/proof-verifier.test.ts",
       "zone": "tests",
       "sha256": "37559848fdd848f16759b1856f26f80b1aa3aac74195cc58dd04cba66839ebba"
@@ -189,9 +214,19 @@
       "sha256": "a4c4469c04acea333b2a3e40535dd39c5692182f90b22264e626c0d1aa0d78f1"
     },
     {
+      "path": "tests/unit/repo-settings-detection.test.ts",
+      "zone": "tests",
+      "sha256": "9804da3f529ccadcf828474074483ba3598174a60b55252fa659de5b82356401"
+    },
+    {
       "path": "tests/unit/resolve-gate.test.ts",
       "zone": "tests",
       "sha256": "022f47e3350b9137e9179f86396e9c809b792d9adfcb7717c5784f70d4f90bac"
+    },
+    {
+      "path": "tests/unit/security-baseline.test.ts",
+      "zone": "tests",
+      "sha256": "f02a3cf4130c06a445e352559ee4f494d9ba9a434adefa3fd977cbabd5f9290c"
     },
     {
       "path": "tests/unit/site-layout.test.ts",
@@ -202,6 +237,11 @@
       "path": "tests/unit/supply-chain-checks.test.ts",
       "zone": "tests",
       "sha256": "f4ed9da26d3697cbf21c4db15381798ab605c4b90b089bd35684332eb6e6903e"
+    },
+    {
+      "path": "tests/unit/uplift-config.test.ts",
+      "zone": "tests",
+      "sha256": "c30c11e814af922ddade932ce56f1df5e39748c197cfd24941667c40d2ea56ae"
     },
     {
       "path": "tsconfig.json",

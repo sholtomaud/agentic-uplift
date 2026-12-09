@@ -37,7 +37,9 @@ export type TamperViolationCode =
   | 'weakened-test-directive'
   | 'metric-floor-regression'
   | 'skip-ceiling-exceeded'
-  | 'broken-changelog-chain';
+  | 'broken-changelog-chain'
+  | 'invalid-config'
+  | 'unresolved-base-ref';
 
 export interface TamperViolation {
   readonly code: TamperViolationCode;

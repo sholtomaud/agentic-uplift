@@ -28,6 +28,28 @@ runs:
       with:
         node-version: '24'
 
+    - name: Fetch trusted base ref
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        BASE_REF: ${{ inputs.base-ref }}
+      run: |
+        # A depth-1 PR checkout has no origin/<base>. Fetch it so the gate can
+        # read the trusted lock; if this fails, proof check fails closed with
+        # an unresolved-base-ref violation instead of trusting the PR's lock.
+        if ! git rev-parse --verify --quiet "${BASE_REF}^{commit}" >/dev/null; then
+          case "$BASE_REF" in
+            origin/*)
+              BRANCH="${BASE_REF#origin/}"
+              git fetch --no-tags --depth=1 origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" \
+                || echo "::warning::Could not fetch ${BASE_REF}. Check out with fetch-depth: 0 so the proof gate can read the base lock."
+              ;;
+            *)
+              echo "::warning::Base ref ${BASE_REF} is not in this clone and is not an origin/<branch> ref, so it was not fetched."
+              ;;
+          esac
+        fi
+
     - name: Run Cryptographic PR Tamper Gate
       shell: bash
       env:

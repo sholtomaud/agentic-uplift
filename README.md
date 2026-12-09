@@ -113,10 +113,16 @@ jobs:
 Compares every PR against the trusted `origin/<base>:proof-lock.json` so autonomous agents cannot silently weaken tests or forge the lockfile:
 
 ```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with:
+    persist-credentials: false
+    fetch-depth: 0 # the gate reads proof-lock.json from origin/<base>
 - uses: sholtomaud/agentic-uplift/actions/proof-gate@v1
   with:
     base-ref: origin/${{ github.base_ref }}
 ```
+
+The action fetches `origin/<base>` itself if the checkout left it out. If the base ref still cannot be resolved (for example a private repository checked out with `persist-credentials: false` and the default depth), the gate fails with an `unresolved-base-ref` violation rather than falling back to the PR's own lock file.
 
 #### 2. Proof-Aware Autonomous Resolution Circuit Breaker
 

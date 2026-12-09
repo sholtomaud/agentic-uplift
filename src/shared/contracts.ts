@@ -79,3 +79,162 @@ export function isUpliftConfig(value: unknown): value is UpliftConfig {
   }
   return true;
 }
+
+export const DEFAULT_HARNESS_PATHS: readonly string[] = [
+  '.github/CODEOWNERS',
+  '.github/workflows/verify.yml',
+  '.githooks/pre-commit',
+  '.githooks/pre-push',
+  'package.json#scripts',
+  'tsconfig.json',
+  'uplift.config.json',
+];
+
+export const DEFAULT_TEST_ROOTS: readonly string[] = [
+  'tests',
+  'test',
+  'src',
+  'e2e',
+];
+
+export const DEFAULT_TEST_PATTERNS: readonly string[] = [
+  '.test.ts',
+  '.prop.test.ts',
+  '.spec.ts',
+  '.test.js',
+  '_test.py',
+  '_test.go',
+  '_test.rs',
+];
+
+export const DEFAULT_LIMITS: UpliftConfig['limits'] = {
+  securityDays: 7,
+  bugDays: 30,
+  featureDays: 180,
+};
+
+export const DEFAULT_GATE: UpliftConfig['gate'] = {
+  maxOpenAgentPrs: 2,
+  requireProofSeal: true,
+};
+
+export type UpliftConfigParseResult =
+  | { readonly ok: true; readonly config: UpliftConfig }
+  | { readonly ok: false; readonly errors: readonly string[] };
+
+/**
+ * Parses uplift.config.json field by field. Missing sections and fields fall
+ * back to the defaults; a field that is present with the wrong type is an
+ * error, so a malformed config is reported instead of silently ignored.
+ */
+export function parseUpliftConfig(value: unknown): UpliftConfigParseResult {
+  if (!isRecord(value)) {
+    return { ok: false, errors: ['uplift.config.json must be a JSON object.'] };
+  }
+  const errors: string[] = [];
+
+  if (value.schemaVersion !== 1) {
+    errors.push(
+      `schemaVersion must be 1 (found ${JSON.stringify(value.schemaVersion) ?? 'nothing'}).`
+    );
+  }
+  if (value.projectName !== undefined && !isString(value.projectName)) {
+    errors.push('projectName must be a string.');
+  }
+
+  const section = (name: string): Record<string, unknown> => {
+    const raw = value[name];
+    if (raw === undefined) return {};
+    if (isRecord(raw)) return raw;
+    errors.push(`${name} must be an object.`);
+    return {};
+  };
+
+  const stringArray = (
+    obj: Record<string, unknown>,
+    sectionName: string,
+    key: string,
+    fallback: readonly string[]
+  ): readonly string[] => {
+    const raw = obj[key];
+    if (raw === undefined) return fallback;
+    if (isStringArray(raw)) return raw;
+    errors.push(`${sectionName}.${key} must be an array of strings.`);
+    return fallback;
+  };
+
+  const finiteNumber = (
+    obj: Record<string, unknown>,
+    sectionName: string,
+    key: string,
+    fallback: number
+  ): number => {
+    const raw = obj[key];
+    if (raw === undefined) return fallback;
+    if (isFiniteNumber(raw)) return raw;
+    errors.push(`${sectionName}.${key} must be a number.`);
+    return fallback;
+  };
+
+  const proofLock = section('proofLock');
+  const limits = section('limits');
+  const gate = section('gate');
+
+  const requireProofSealRaw = gate.requireProofSeal;
+  if (requireProofSealRaw !== undefined && !isBoolean(requireProofSealRaw)) {
+    errors.push('gate.requireProofSeal must be a boolean.');
+  }
+
+  const config: UpliftConfig = {
+    schemaVersion: 1,
+    projectName: isString(value.projectName) ? value.projectName : '',
+    proofLock: {
+      harnessPaths: stringArray(
+        proofLock,
+        'proofLock',
+        'harnessPaths',
+        DEFAULT_HARNESS_PATHS
+      ),
+      testRoots: stringArray(
+        proofLock,
+        'proofLock',
+        'testRoots',
+        DEFAULT_TEST_ROOTS
+      ),
+      testFilePatterns: stringArray(
+        proofLock,
+        'proofLock',
+        'testFilePatterns',
+        DEFAULT_TEST_PATTERNS
+      ),
+    },
+    limits: {
+      securityDays: finiteNumber(
+        limits,
+        'limits',
+        'securityDays',
+        DEFAULT_LIMITS.securityDays
+      ),
+      bugDays: finiteNumber(limits, 'limits', 'bugDays', DEFAULT_LIMITS.bugDays),
+      featureDays: finiteNumber(
+        limits,
+        'limits',
+        'featureDays',
+        DEFAULT_LIMITS.featureDays
+      ),
+    },
+    gate: {
+      maxOpenAgentPrs: finiteNumber(
+        gate,
+        'gate',
+        'maxOpenAgentPrs',
+        DEFAULT_GATE.maxOpenAgentPrs
+      ),
+      requireProofSeal: isBoolean(requireProofSealRaw)
+        ? requireProofSealRaw
+        : DEFAULT_GATE.requireProofSeal,
+    },
+  };
+
+  return errors.length > 0 ? { ok: false, errors } : { ok: true, config };
+}
