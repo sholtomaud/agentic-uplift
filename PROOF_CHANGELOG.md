@@ -41,3 +41,13 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Issue-linked commits: sealed commit-msg hook, issue-link check and tests; floors raised to 108 unit / 10 property (#16)
 - **Previous Attestation:** `3e18cb6ce786b8f5ef90b59579bfc656313368620234871d4258b52ae875a4b5`
 - **Attestation SHA-256:** `267ad327f9ba57e0d8a0daac6cd486b2afbc480fe4f419a03d23d7e7e2605b25`
+
+## 2026-12-09T22:41:09Z — `c3697ca` (PASS)
+
+- **Commit:** `c3697ca`
+- **Timestamp:** `2026-12-09T22:41:09Z`
+- **Proof Lock Root SHA-256:** `8607e76b4ed3b92c89ac7150cbdaae060df9a1656c9e5c940b7fc61bbf9d0261`
+- **Verdict:** `PASS`
+- **Summary:** Fail closed on malformed uplift.config.json (#30) and unresolved proof-gate base ref (#31)
+- **Previous Attestation:** `267ad327f9ba57e0d8a0daac6cd486b2afbc480fe4f419a03d23d7e7e2605b25`
+- **Attestation SHA-256:** `a6bad92c8e7045982a8405a561d156df675f437ce2af8af2a1e5731fb7e3a469`

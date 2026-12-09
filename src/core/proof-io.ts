@@ -17,8 +17,11 @@ import {
   verifySnapshotAgainstLock,
 } from '../domain/proof-verifier.ts';
 import {
+  DEFAULT_HARNESS_PATHS,
+  DEFAULT_TEST_PATTERNS,
+  DEFAULT_TEST_ROOTS,
   isRecord,
-  isUpliftConfig,
+  parseUpliftConfig,
   type UpliftConfig,
 } from '../shared/contracts.ts';
 import {
@@ -44,42 +47,62 @@ function toPosix(filePath: string): string {
   return filePath.split(path.sep).join('/');
 }
 
-export const DEFAULT_HARNESS_PATHS: readonly string[] = [
-  '.github/CODEOWNERS',
-  '.github/workflows/verify.yml',
-  '.githooks/pre-commit',
-  '.githooks/pre-push',
-  'package.json#scripts',
-  'tsconfig.json',
-  'uplift.config.json',
-];
+export { DEFAULT_HARNESS_PATHS, DEFAULT_TEST_PATTERNS, DEFAULT_TEST_ROOTS };
 
-export const DEFAULT_TEST_ROOTS: readonly string[] = [
-  'tests',
-  'test',
-  'src',
-  'e2e',
-];
+export type UpliftConfigLoad =
+  | { readonly status: 'missing' }
+  | { readonly status: 'ok'; readonly config: UpliftConfig }
+  | { readonly status: 'invalid'; readonly errors: readonly string[] };
 
-export const DEFAULT_TEST_PATTERNS: readonly string[] = [
-  '.test.ts',
-  '.prop.test.ts',
-  '.spec.ts',
-  '.test.js',
-  '_test.py',
-  '_test.go',
-  '_test.rs',
-];
-
-export function loadUpliftConfig(root: string): UpliftConfig | null {
+/** Reads uplift.config.json and says whether it is missing, valid or malformed. */
+export function readUpliftConfig(root: string): UpliftConfigLoad {
   const cfgPath = path.join(root, 'uplift.config.json');
-  if (!fs.existsSync(cfgPath)) return null;
+  if (!fs.existsSync(cfgPath)) return { status: 'missing' };
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-    return isUpliftConfig(parsed) ? parsed : null;
-  } catch {
-    return null;
+    parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    return {
+      status: 'invalid',
+      errors: [`uplift.config.json is not valid JSON: ${reason}`],
+    };
   }
+  const result = parseUpliftConfig(parsed);
+  return result.ok
+    ? { status: 'ok', config: result.config }
+    : { status: 'invalid', errors: result.errors };
+}
+
+/**
+ * The repository's config with defaults filled in, or null when the file is
+ * missing or malformed. Commands that seal or check the proof lock must use
+ * readUpliftConfig instead, so a malformed config is reported.
+ */
+export function loadUpliftConfig(root: string): UpliftConfig | null {
+  const loaded = readUpliftConfig(root);
+  return loaded.status === 'ok' ? loaded.config : null;
+}
+
+/** Throws when uplift.config.json exists but is malformed. */
+export function requireValidUpliftConfig(root: string): UpliftConfig | null {
+  const loaded = readUpliftConfig(root);
+  if (loaded.status === 'invalid') {
+    throw new Error(
+      `uplift.config.json is invalid, refusing to fall back to defaults:\n  - ${loaded.errors.join('\n  - ')}`
+    );
+  }
+  return loaded.status === 'ok' ? loaded.config : null;
+}
+
+/** True when the ref names a commit that exists in this clone. */
+export function gitRefResolves(root: string, gitRef: string): boolean {
+  const res = spawnSync(
+    'git',
+    ['rev-parse', '--verify', '--quiet', `${gitRef}^{commit}`],
+    { cwd: root, encoding: 'utf8' }
+  );
+  return res.status === 0;
 }
 
 export function hashVirtualOrFile(
@@ -148,7 +171,7 @@ export function generateAndWriteProofLock(
   root: string,
   floors: MetricFloors
 ): ProofLockfile {
-  const config = loadUpliftConfig(root);
+  const config = requireValidUpliftConfig(root);
   const harnessPaths = config?.proofLock.harnessPaths ?? DEFAULT_HARNESS_PATHS;
   const entries: LockedFileEntry[] = [];
   const seen = new Set<string>();
@@ -268,27 +291,53 @@ export function verifyRepositoryProof(
     .toISOString()
     .replace(/\.\d+Z$/, 'Z');
   const changelog = loadAndVerifyProofChangelog(root);
-  const config = loadUpliftConfig(root);
+  const configLoad = readUpliftConfig(root);
+  const config = configLoad.status === 'ok' ? configLoad.config : null;
+  const configViolations: TamperViolation[] =
+    configLoad.status === 'invalid'
+      ? configLoad.errors.map((message) => ({
+          code: 'invalid-config',
+          path: 'uplift.config.json',
+          message,
+        }))
+      : [];
 
-  const baseLock = options.baseRef
-    ? loadLockfileFromGitRef(root, options.baseRef)
-    : null;
-  const localLock = loadLockfileFromDisk(root);
+  // A base ref that is not in the clone (e.g. a depth-1 PR checkout) must not
+  // be mistaken for "no lockfile on the base branch yet": that would let the
+  // PR's own proof-lock.json vouch for itself.
+  const baseUnresolved =
+    options.baseRef !== undefined && !gitRefResolves(root, options.baseRef);
+  const baseLock =
+    options.baseRef && !baseUnresolved
+      ? loadLockfileFromGitRef(root, options.baseRef)
+      : null;
+  const localLock = baseUnresolved ? null : loadLockfileFromDisk(root);
   const lock = baseLock ?? localLock;
-  const source = baseLock
-    ? `git:${options.baseRef}`
-    : options.baseRef
-      ? `local (bootstrap: no lockfile on ${options.baseRef})`
-      : 'local:proof-lock.json';
+  const source = baseUnresolved
+    ? `unresolved:${options.baseRef}`
+    : baseLock
+      ? `git:${options.baseRef}`
+      : options.baseRef
+        ? `local (bootstrap: no lockfile on ${options.baseRef})`
+        : 'local:proof-lock.json';
 
   if (!lock) {
-    const violations: TamperViolation[] = [
-      {
-        code: 'missing-lockfile',
-        path: 'proof-lock.json',
-        message: 'proof-lock.json is missing or invalid.',
-      },
-    ];
+    const violations: TamperViolation[] = baseUnresolved
+      ? [
+          {
+            code: 'unresolved-base-ref',
+            path: 'proof-lock.json',
+            message: `Base ref ${options.baseRef} is not in this clone, so the trusted proof-lock.json cannot be read. Fetch it first (actions/checkout with fetch-depth: 0, or git fetch origin <base-branch>).`,
+          },
+        ]
+      : [
+          {
+            code: 'missing-lockfile',
+            path: 'proof-lock.json',
+            message: 'proof-lock.json is missing or invalid.',
+          },
+        ];
+    violations.push(...configViolations);
     if (!changelog.valid) {
       for (const err of changelog.errors) {
         violations.push({
@@ -343,7 +392,10 @@ export function verifyRepositoryProof(
     sha256Text
   );
 
-  const allViolations: TamperViolation[] = [...snapResult.violations];
+  const allViolations: TamperViolation[] = [
+    ...configViolations,
+    ...snapResult.violations,
+  ];
 
   if (baseLock && localLock && !options.allowHarnessChange) {
     allViolations.push(

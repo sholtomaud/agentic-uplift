@@ -111,6 +111,20 @@ live separately in [`PROOF_CHANGELOG.md`](./PROOF_CHANGELOG.md).
 
 ### Fixed
 
+- A malformed `uplift.config.json` is no longer silently replaced by the
+  defaults (#30). Missing sections and fields now fall back to defaults one
+  field at a time, so a config that only sets `proofLock` works. A field with
+  the wrong type, a bad `schemaVersion` or invalid JSON makes `proof check`
+  fail with an `invalid-config` violation naming the field, and `proof lock`
+  refuses to seal.
+- The proof gate no longer trusts the PR's own `proof-lock.json` when the base
+  ref is not in the clone (#31). Before, a depth-1 checkout without
+  `origin/<base>` was treated as "no lock on the base branch yet", so a PR
+  could edit a test and re-seal in the same change. `proof check --base` now
+  bootstraps only when the base ref resolves and has no lock; an unresolvable
+  base ref fails closed with an `unresolved-base-ref` violation.
+  `actions/proof-gate` fetches `origin/<base>` itself when it is missing, and
+  the suggested proof-gate workflow checks out with `fetch-depth: 0`.
 - The `branch-protection` check no longer reports "No branch protection
   detected" for a default branch protected only by a repository ruleset.
   The GitHub collector now also reads `/repos/{repo}/rules/branches/{branch}`

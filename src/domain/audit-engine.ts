@@ -91,6 +91,9 @@ jobs:
       - uses: ${PINNED_ACTIONS.checkout}
         with:
           persist-credentials: false
+          # The gate reads proof-lock.json from the base branch, so it needs
+          # origin/<base> in the clone. A depth-1 checkout would leave it out.
+          fetch-depth: 0
       - uses: ${PINNED_ACTIONS.proofGate}
         with:
           base-ref: origin/\${{ github.base_ref }}
