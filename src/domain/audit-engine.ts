@@ -18,6 +18,7 @@ import {
   type ReadinessSummary,
   type RepoProfile,
 } from '../shared/audit-types.ts';
+import { remediationCommand, summarizeSecuritySettings } from './security-baseline.ts';
 
 const PINNED_ACTIONS = {
   checkout:
@@ -1147,6 +1148,28 @@ export function buildManualUpliftCommands(
       profile.defaultBranch,
       requiredStatusCheckNames(profile)
     ),
+  });
+
+  const security = profile.securitySettings ?? null;
+  const securityOff = security ? security.filter((x) => x.state === 'off').map((x) => x.id) : [];
+  commands.push({
+    id: 'gh-secure',
+    title: 'Run gh secure to turn on the five core security settings',
+    category: 'github-settings',
+    status:
+      security && security.every((x) => x.state === 'on')
+        ? 'done'
+        : securityOff.length > 0
+          ? 'required'
+          : 'recommended',
+    check_id: null,
+    why: [
+      'gh secure (GitHub Security Lab) turns on branch protection, private vulnerability reporting, secret scanning with push protection, Dependabot alerts and security updates, and CodeQL code scanning. It changes settings only, needs admin access, and previews every change with --dry-run.',
+      security
+        ? `Weekly drift check (security-baseline workflow): ${summarizeSecuritySettings(security)}`
+        : 'Their current state is read in GitHub mode only (the published cockpit or `audit --github`).',
+    ].join(' '),
+    command: remediationCommand(slug, securityOff),
   });
 
   commands.push({
