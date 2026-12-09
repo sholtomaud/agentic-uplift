@@ -36,6 +36,10 @@ export function createGitHubClient(config: GitHubClientConfig): GitHubClient {
     if (response.status === 403 || response.status === 404) {
       return { status: response.status, ok: false, data: null };
     }
+    if (response.status === 204) {
+      // No-content success (e.g. vulnerability-alerts answers 204 when enabled).
+      return { status: 204, ok: true, data: null };
+    }
     if (!response.ok) {
       throw new Error(
         `GitHub API ${endpoint} failed with HTTP ${response.status}`

@@ -14,6 +14,7 @@ permissions:
   issues: read
   pull-requests: read
   actions: read
+  security-events: read
 
 concurrency:
   group: pages
@@ -36,3 +37,4 @@ jobs:
         uses: ./
         with:
           monthly-agentic-budget: '50'
+          security-token: ${{ secrets.SECURITY_BASELINE_TOKEN }}

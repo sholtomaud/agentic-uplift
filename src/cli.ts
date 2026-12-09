@@ -18,6 +18,7 @@ import {
   resolveGitHubToken,
 } from './adapters/issue-link-collector.ts';
 import { loadPayoffHistory, readPayoffHistoryFile } from './adapters/payoff-history.ts';
+import { collectSecurityBaseline } from './adapters/security-baseline-collector.ts';
 import { publishUpliftSite } from './adapters/site-publisher.ts';
 import { runArchCheck } from './core/arch-check.ts';
 import { runStaticRulesCheck } from './core/check-rules.ts';
@@ -41,6 +42,7 @@ import {
 } from './domain/issue-link.ts';
 import { runAgentQuery } from './domain/query-engine.ts';
 import { evaluateResolveGate } from './domain/resolve-gate.ts';
+import { renderSecurityDriftIssue } from './domain/security-baseline.ts';
 import type { AuditReport } from './shared/audit-types.ts';
 import {
   readCostOverrides,
@@ -253,6 +255,18 @@ function runVerificationPipeline(
   };
 }
 
+/**
+ * Client for the gh secure settings. UPLIFT_SECURITY_TOKEN is an optional
+ * read-only token with Administration: read, used only for these GETs so the
+ * main telemetry token keeps its own narrow scope.
+ */
+function securityBaselineClient(fallbackToken: string): ReturnType<typeof createGitHubClient> {
+  return createGitHubClient({
+    token: process.env.UPLIFT_SECURITY_TOKEN?.trim() || fallbackToken,
+    apiUrl: process.env.GITHUB_API_URL?.trim() || 'https://api.github.com',
+  });
+}
+
 async function computeControlPlaneBundle(
   root: string,
   options: {
@@ -340,6 +354,18 @@ async function computeControlPlaneBundle(
       console.error(`[agentic-uplift] economics samples skipped: ${String(err)}`);
     }
     if (history.length === 0) history = await loadPayoffHistory(client, envRepo);
+    // gh secure settings for the manual task card: best-effort and read-only.
+    try {
+      const baseline = await collectSecurityBaseline(
+        securityBaselineClient(token),
+        envRepo,
+        profile.defaultBranch,
+        now
+      );
+      profile = { ...profile, securitySettings: baseline.settings };
+    } catch (err) {
+      console.error(`[agentic-uplift] security settings skipped: ${String(err)}`);
+    }
   } else if (options.budget !== undefined && options.budget !== null) {
     profile = { ...profile, costConfigured: true };
   }
@@ -656,6 +682,7 @@ function printUsage(): void {
       '  query <expr> [--data <dir>]',
       '  hooks install [--json]',
       '  issue-link check --message-file <path> [--branch <name>] [--offline] [--strict] [--json]',
+      '  security-baseline [--json] [--issue-body <path>] [--fail-on-drift] [--branch <fallback default branch>]',
       '  serve [--port 4173] [--dir _site]',
     ].join('\n')
   );
@@ -959,6 +986,39 @@ export async function runCli(argv: readonly string[]): Promise<number> {
     if (jsonMode) console.log(JSON.stringify(res, null, 2));
     else console.log(res.message);
     return res.ok ? 0 : 1;
+  }
+
+  if (command === 'security-baseline') {
+    const repository =
+      process.env.GITHUB_REPOSITORY?.trim() ||
+      process.env.UPLIFT_REPOSITORY?.trim() ||
+      detectRepositorySlug(root);
+    const token = resolveGitHubToken();
+    if (!repository) {
+      console.error('security-baseline: set GITHUB_REPOSITORY=owner/repo or run inside a clone with a GitHub origin.');
+      return 2;
+    }
+    const report = await collectSecurityBaseline(
+      securityBaselineClient(token),
+      repository,
+      readFlag(argv, '--branch') ?? 'main'
+    );
+    const issueBody = readFlag(argv, '--issue-body');
+    if (issueBody) {
+      fs.writeFileSync(path.resolve(issueBody), `${renderSecurityDriftIssue(report)}\n`);
+    }
+    if (jsonMode) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(`${report.repository} security settings: ${report.status.toUpperCase()}`);
+      for (const x of report.settings) {
+        console.log(`  ${x.state.toUpperCase().padEnd(7)} ${x.title}: ${x.evidence}`);
+      }
+      if (report.off.length > 0) {
+        console.log(`\nTurn them back on with admin access:\n${report.remediation}`);
+      }
+    }
+    return hasFlag(argv, '--fail-on-drift') && report.status === 'drift' ? 1 : 0;
   }
 
   if (command === 'serve') {

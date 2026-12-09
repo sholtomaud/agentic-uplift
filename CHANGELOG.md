@@ -9,6 +9,16 @@ live separately in [`PROOF_CHANGELOG.md`](./PROOF_CHANGELOG.md).
 
 ### Added
 
+- **gh secure manual task and weekly drift check** (#28): the cockpit's
+  Manual Uplift Tasks now list "Run gh secure" (install
+  `GitHubSecurityLab/gh-secure`, then `--dry-run`, then `--yes` with admin
+  access) and show which of its five settings are on, off or unreadable. A new
+  `security-baseline` CLI command reads those settings with GET requests only,
+  and `.github/workflows/security-baseline.yml` runs it weekly, opening or
+  updating a drift issue and failing when a setting is off. Settings the
+  default token cannot read are reported as unknown; an optional read-only
+  `SECURITY_BASELINE_TOKEN` (action input `security-token`) reads them.
+  `SECURITY.md` now explains private reporting, scope and these settings.
 - **Public launch & Marketplace readiness** (#18): tightened root `action.yml`
   description to <= 125 characters with a unit test guarding GitHub Marketplace
   metadata constraints (`tests/unit/action-marketplace.test.ts`), added

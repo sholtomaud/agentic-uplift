@@ -3,6 +3,7 @@
  * Designed for BOTH human review and first-class agentic programmatic queries.
  * Layer 0 (`src/shared/`).
  */
+import type { SecuritySettingStatus } from './security-baseline-types.ts';
 
 export type CheckStatus = 'pass' | 'improve' | 'missing' | 'waiting';
 export type CheckImpact = 'high' | 'medium' | 'low';
@@ -183,6 +184,8 @@ export interface RepoProfile {
   readonly pagesEnabled?: boolean | null;
   /** "Allow auto-merge" repository setting (null when the token cannot see it). */
   readonly allowAutoMerge?: boolean | null;
+  /** The five `gh secure` settings (GitHub mode; undefined offline). */
+  readonly securitySettings?: readonly SecuritySettingStatus[] | null;
   readonly workflows: readonly WorkflowSummary[];
   /** Optional live operational metrics (null when running purely offline/local). */
   readonly ciPassRate: number | null;

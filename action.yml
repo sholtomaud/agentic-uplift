@@ -11,6 +11,12 @@ inputs:
   token:
     description: GitHub token for reading repository telemetry.
     default: ${{ github.token }}
+  security-token:
+    description: >-
+      Optional read-only token (fine-grained, Administration: read) used only to
+      read the gh secure security settings. Leave empty to use token; settings it
+      cannot read show as unknown.
+    default: ''
   out-dir:
     description: Output directory for the JSON API bundle and static cockpit.
     default: _site
@@ -56,6 +62,7 @@ runs:
       shell: bash
       env:
         UPLIFT_TOKEN: ${{ inputs.token }}
+        UPLIFT_SECURITY_TOKEN: ${{ inputs.security-token }}
         UPLIFT_AGENT_LOGINS: ${{ inputs.agent-logins }}
         MONTHLY_AGENTIC_BUDGET: ${{ inputs.monthly-agentic-budget }}
         MONTHLY_HUMAN_BUDGET: ${{ inputs.monthly-human-budget }}

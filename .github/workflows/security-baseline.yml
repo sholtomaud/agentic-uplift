@@ -1,0 +1,99 @@
+name: Security Settings Drift Check
+
+# Checks weekly that the five settings `gh secure` turns on are still on:
+# branch protection, private vulnerability reporting, secret scanning with
+# push protection, Dependabot alerts and security updates, and CodeQL code
+# scanning. It only reads settings. Turning them on needs admin access, so a
+# maintainer runs `gh secure` by hand (see the cockpit's manual tasks).
+#
+# The default GITHUB_TOKEN cannot read private vulnerability reporting, secret
+# scanning, Dependabot or (legacy) branch protection settings; those report as
+# "unknown" with a warning, never as drift. To check them too, store a
+# fine-grained token scoped to this repository with read-only permissions
+# (Administration: read, Code scanning alerts: read) as the
+# SECURITY_BASELINE_TOKEN secret. It can read settings but not change them.
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-baseline
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    name: gh secure settings drift
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Read CodeQL analyses and default setup.
+      security-events: read
+      # Open, update or close the drift issue. No admin or settings write.
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Read security settings
+        env:
+          UPLIFT_TOKEN: ${{ github.token }}
+          UPLIFT_SECURITY_TOKEN: ${{ secrets.SECURITY_BASELINE_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          node src/cli.ts security-baseline --json \
+            --branch "${DEFAULT_BRANCH:-main}" \
+            --issue-body "$RUNNER_TEMP/drift.md" > "$RUNNER_TEMP/baseline.json"
+          node -e '
+            const r = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            const rows = r.settings.map((s) => `| ${s.title} | ${s.state} | ${s.evidence} |`);
+            console.log([`### Security settings: ${r.status}`, "", "| Setting | State | Evidence |", "| --- | --- | --- |", ...rows].join("\n"));
+          ' "$RUNNER_TEMP/baseline.json" >> "$GITHUB_STEP_SUMMARY"
+          node -e '
+            const r = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            for (const s of r.settings) {
+              if (s.state === "unknown") console.log(`::warning title=${s.title} not checked::${s.evidence}`);
+              if (s.state === "off") console.log(`::error title=${s.title} is off::${s.evidence}`);
+            }
+          ' "$RUNNER_TEMP/baseline.json"
+
+      - name: Open, update or close the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE='Security settings drift: a gh secure setting is off'
+          STATUS=$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).status)' "$RUNNER_TEMP/baseline.json")
+          EXISTING=$(gh api "repos/$REPO/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")
+          printf '\n\n[Workflow run](%s)\n' "$RUN_URL" >> "$RUNNER_TEMP/drift.md"
+          if [ "$STATUS" = "drift" ]; then
+            if [ -n "$EXISTING" ]; then
+              gh api --method PATCH "repos/$REPO/issues/$EXISTING" -F body=@"$RUNNER_TEMP/drift.md" > /dev/null
+              gh api --method POST "repos/$REPO/issues/$EXISTING/comments" \
+                -f body="Still drifted as of this run: $RUN_URL" > /dev/null
+              echo "Updated drift issue #$EXISTING"
+            else
+              gh api --method POST "repos/$REPO/issues" -f title="$TITLE" -F body=@"$RUNNER_TEMP/drift.md" --jq '"Opened drift issue #\(.number)"'
+            fi
+            echo "::error::One or more gh secure settings are off. Run gh secure with admin access (see the drift issue)."
+            exit 1
+          fi
+          if [ -n "$EXISTING" ]; then
+            gh api --method POST "repos/$REPO/issues/$EXISTING/comments" \
+              -f body="No setting is off any more (status: $STATUS). Closing. $RUN_URL" > /dev/null
+            gh api --method PATCH "repos/$REPO/issues/$EXISTING" -f state=closed -f state_reason=completed > /dev/null
+            echo "Closed drift issue #$EXISTING"
+          fi

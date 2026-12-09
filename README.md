@@ -165,6 +165,9 @@ node src/cli.ts query "audit.checks[status!=pass,blocks_autonomy=true].id"
 node src/cli.ts query proof.ok
 node src/cli.ts query gate.decision
 
+# Read the five gh secure security settings (read-only; unknown if the token can't see one)
+node src/cli.ts security-baseline --json
+
 # Publish JSON APIs + schemas + llms.txt + zero-dep Web Components cockpit
 node src/cli.ts publish --out _site
 node src/cli.ts serve --dir _site
