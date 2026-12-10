@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    # labeled/unlabeled re-run the gate when a maintainer adds or removes
+    # allow-test-change / allow-harness-change. A plain re-run would replay the
+    # original event, whose label list predates the label.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
