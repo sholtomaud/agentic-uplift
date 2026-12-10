@@ -1,6 +1,6 @@
 # Proof Attestation Changelog
 
-Append-only cryptographic proof ledger. Each entry chains its `attestationSha256` to the previous entry so editing or removing historical proof records breaks the chain.
+Append-only cryptographic proof ledger. Each entry chains its attestation digest to the previous entry so editing or removing historical proof records breaks the chain. Entries before the SHA-384 migration are SHA-256 and stay verifiable; the chain cannot return to SHA-256 once it has moved on.
 
 ## 2026-11-21T08:46:31Z — `c0e9877` (PASS)
 
@@ -51,3 +51,14 @@ Append-only cryptographic proof ledger. Each entry chains its `attestationSha256
 - **Summary:** Fail closed on malformed uplift.config.json (#30) and unresolved proof-gate base ref (#31)
 - **Previous Attestation:** `267ad327f9ba57e0d8a0daac6cd486b2afbc480fe4f419a03d23d7e7e2605b25`
 - **Attestation SHA-256:** `a6bad92c8e7045982a8405a561d156df675f437ce2af8af2a1e5731fb7e3a469`
+
+## 2026-12-10T00:53:15Z — `890c566` (PASS)
+
+- **Commit:** `890c566`
+- **Timestamp:** `2026-12-10T00:53:15Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `06e62d8fd1af503f601829a38ab64a7dc8434990533de0db661d78729e29619996e50be73dfcd54fa35ac2c858b53b16`
+- **Verdict:** `PASS`
+- **Summary:** Migrated proof lock and attestation chain to SHA-384 (#34)
+- **Previous Attestation:** `a6bad92c8e7045982a8405a561d156df675f437ce2af8af2a1e5731fb7e3a469`
+- **Attestation SHA-384:** `7bf1affb5f5cf63b1f191a687ca466b07f601dc73649f451f18bacce6d1113ee6941bbc9c153d787f2b6eaa4b53ef910`
