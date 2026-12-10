@@ -5,6 +5,7 @@
 import type { AutonomyLevel, ReadinessSummary } from './audit-types.ts';
 import type { JsonValue } from './contracts.ts';
 import type { ResolveGateDecision } from './gate-types.ts';
+import type { ProofHashAlgorithm } from './proof-types.ts';
 
 export type DoraBand = 'elite' | 'high' | 'medium' | 'low' | 'insufficient';
 
@@ -91,6 +92,9 @@ export interface StatusReport {
   readonly readiness: ReadinessSummary;
   readonly proof: {
     readonly ok: boolean;
+    readonly hash_algorithm: ProofHashAlgorithm | null;
+    readonly root_digest: string | null;
+    /** @deprecated Set only for legacy SHA-256 locks; read `root_digest`. */
     readonly root_sha256: string | null;
     readonly locked_files: number;
     readonly violations_count: number;

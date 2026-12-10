@@ -13,6 +13,12 @@ function escapeHtml(text) {
     .replaceAll('"', '&quot;');
 }
 
+/** Display name of the proof lock's digest; reports without `hash_algorithm` predate SHA-384. */
+function proofDigestLabel(proof) {
+  const labels = { sha256: 'SHA-256', sha384: 'SHA-384' };
+  return labels[proof.hash_algorithm] || 'SHA-256';
+}
+
 /* --- Precision 240° SVG Instrument Dial Geometry (polar arc + needle + target bug) --- */
 const DIAL_START = -120;
 const DIAL_SWEEP = 240;
@@ -901,7 +907,7 @@ class UpliftCockpit extends HTMLElement {
             <div class="instrument-head">
               <h3>Cryptographic Proof Seal</h3>
               <span class="better">Tier-0 Tamper Integrity</span>
-              <p>SHA-256 lock across harness (Zone A), tests (Zone B) & floors (Zone C).</p>
+              <p>${proofDigestLabel(proof)} lock across harness (Zone A), tests (Zone B) & floors (Zone C).</p>
             </div>
             <div class="seal" data-ok="${proof.ok ? 'true' : 'false'}">
               <span class="seal-icon" aria-hidden="true">${proof.ok ? '✓' : '✕'}</span>
@@ -919,7 +925,7 @@ class UpliftCockpit extends HTMLElement {
               <dt>Zone A (harness + hooks)</dt><dd class="tabular">${proof.harness_files} files</dd>
               <dt>Zone B (locked tests)</dt><dd class="tabular">${proof.test_files} files</dd>
               <dt>Zone C floors (unit / prop)</dt><dd class="tabular">${proof.metric_floors ? `${proof.metric_floors.minUnitTests} / ${proof.metric_floors.minPropertyTests}` : 'none'}</dd>
-              <dt>Root SHA-256</dt><dd>${escapeHtml((proof.root_sha256 || 'none').slice(0, 14))}…</dd>
+              <dt>Root ${proofDigestLabel(proof)}</dt><dd>${escapeHtml((proof.root_digest || proof.root_sha256 || 'none').slice(0, 14))}…</dd>
               <dt>Changelog chain</dt><dd>${proof.changelog.valid ? `valid (${proof.changelog.count})` : 'BROKEN'}</dd>
             </dl>
           </article>

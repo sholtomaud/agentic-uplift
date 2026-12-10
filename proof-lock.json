@@ -1,9 +1,10 @@
 {
-  "schemaVersion": 1,
-  "rootSha256": "8607e76b4ed3b92c89ac7150cbdaae060df9a1656c9e5c940b7fc61bbf9d0261",
+  "schemaVersion": 2,
+  "algorithm": "sha384",
+  "rootDigest": "bcaa9a95a7472c099864f3990f221b3056695a48c55130d0c31e9ec49a3e02ba650d02bfa63ce52bc72ce540bc32d06b",
   "metricFloors": {
-    "minUnitTests": 143,
-    "minPropertyTests": 10,
+    "minUnitTests": 151,
+    "minPropertyTests": 11,
     "minArchRules": 9,
     "maxSkippedTests": 0
   },
@@ -11,247 +12,257 @@
     {
       "path": ".githooks/commit-msg",
       "zone": "harness",
-      "sha256": "89d37d92d99caa363682f0db297869ff23a8fd7e11741b697accd8170bca46d8"
+      "digest": "07ee737ce44f6053908d510e297988e15faae16375956a71f02c504779a555edae84ae9cb47757f0b7c8da2ac6d668ba"
     },
     {
       "path": ".githooks/pre-commit",
       "zone": "harness",
-      "sha256": "12fb020cfc5d30e7e061b1bd27b0bfa6ac291a263810f4a4eb044320a4fc0d8a"
+      "digest": "6573bed71949e27d67a45b4404ce7ab316bdd3dbd1ee24a696a033fabcebe9c79ac7e0c4ca7848ce02b9df1ab3f443da"
     },
     {
       "path": ".githooks/pre-push",
       "zone": "harness",
-      "sha256": "83f3d5c6a88691d0533bbf70ce0a4a629b54551385a1fcf370c5910feaddad8b"
+      "digest": "8069894278bde30e7d4d075050b171feb6e319a151ebd87d7d64aa4acde953734576a92edf17a1912a5713d382791cdd"
     },
     {
       "path": ".github/CODEOWNERS",
       "zone": "harness",
-      "sha256": "c3d3de33679955b3d0b011b94c929718aefb8e8748739a777969e885ec977e8e"
+      "digest": "0d3d414edecc7f3079f3bedd449c67c1b662e923e3da1a67f8310c3521e0701f4ca15034c29c39a903215cc63249ea1b"
     },
     {
       "path": ".github/workflows/verify.yml",
       "zone": "harness",
-      "sha256": "c970d6927e92f7913aa7810bde955f3f04000facb5c3afb4253a15f15ce26dbf"
+      "digest": "e1cfd8d6a7e6636a4560d7f43a843ac12f7f39e5baff6c796ca9eab6ef0f0a5f2c75b0c998daf795b8639ba1ab57050d"
     },
     {
       "path": "package.json#scripts",
       "zone": "harness",
-      "sha256": "32bb1494fd981bf614e64042bc0e639b854308fe511b102d912e89d537933106"
+      "digest": "264c57d05d9c5c044a87ab0d7f84a8251db8cd4fc992789bc8c9190bdcbe1150416999b4b22ad18d8c0fe4bff589b364"
     },
     {
       "path": "src/core/arch-check.ts",
       "zone": "harness",
-      "sha256": "3230d43276897baefaed402ccff6b72c404d83cce7e8a19077058ab6a81ea11f"
+      "digest": "ffb7fdc33e9498545e0812251ee962fbf07584ac68c7fbc6eb5461aea1abc499b7fd5e9ae5a13fdfa826ba262f0d6a00"
     },
     {
       "path": "src/core/check-rules.ts",
       "zone": "harness",
-      "sha256": "d45daf394e372675bfc4d5e225d839ae152840e3b3a69c809313e25f45ed98e1"
+      "digest": "a3b20d0b5ed718a6b006e18b86dc49215d387cf0f978f43b6262af131edd3a24241d9b142f025dfe7799b673ebdf46f8"
     },
     {
       "path": "src/core/proof-io.ts",
       "zone": "harness",
-      "sha256": "e73c6ef83d77a8c19bcc46d285c58e0e00f552af6cff083de49637ec66f8a1cf"
+      "digest": "6b5cbd6eb0120792a3a6fc33dfdd9486aa92c92f1fb556c3f56f11232602c2a5b3d6c2379cee494097b7e7df498608b7"
     },
     {
       "path": "src/domain/proof-verifier.ts",
       "zone": "harness",
-      "sha256": "af5008c0a72b938d3490a426c673f34855c73f21b9f8e1d773c9eca73b4c8894"
+      "digest": "89b83312cb40324364bcb5eb8368738d484a7d812abf9b49c0eed36780772d07255b2ada6310fbbf88b9d02e5f3d0be5"
     },
     {
       "path": "tests/lib/property.test.ts",
       "zone": "tests",
-      "sha256": "bdd881dac3dbbf2fee3c57847cda05d2ff16f613bd0b817cfef90eee95a45e65"
+      "digest": "3d85f0d83198caccb92a29ca8ee5d2309bf8ae0ff6f1b63ad995506eb7db34df6e77c5fbdc54266f3d6bcc16fe7d47b7"
     },
     {
       "path": "tests/lib/property.ts",
       "zone": "harness",
-      "sha256": "f96bba9c7e0b018766d748c18de964c5a2bfe6919a96e04dc1177571c4bc0897"
+      "digest": "d77fe7ccf95cc6c94eb132caea6cd438216484f9217316b96a06d5b97fef304d000858c6adc68b2586b704402fdcaab4"
     },
     {
       "path": "tests/properties/agent-attribution.prop.test.ts",
       "zone": "tests",
-      "sha256": "e52fa4aa3c0252ee4c781475096811973e042c088ca9b63701eb5d8c308c605b"
+      "digest": "6a77557ef7b584a9dfd689554b2dae527576dc9e9075c94fb449832b18fd37aeb5241e8e94611cc5e9f756ee69747448"
     },
     {
       "path": "tests/properties/audit-engine.prop.test.ts",
       "zone": "tests",
-      "sha256": "614f1e17ab10d77bde6e0919adb85de1bea09a3cb8ae2139d5bdf07b35ce3d87"
+      "digest": "984c133d894478065a33a9241bd3a42727f3b21d94bd1c380751de7fd3f73e949ca96a771347df203185861846984c7f"
     },
     {
       "path": "tests/properties/economics.prop.test.ts",
       "zone": "tests",
-      "sha256": "66ced50d054e14fdd0dd6e813e24b845426db3507df75ef01f2d52f01544c13a"
+      "digest": "08d2492d17a49efbc26b380a9e955e60134118dd9000199eb07bb0209040191104de460e6f7431005ece0b1302cbf799"
     },
     {
       "path": "tests/properties/issue-link.prop.test.ts",
       "zone": "tests",
-      "sha256": "613e8743bcd539d7291a5e576b5500e1757ae360c1ea5961377b0b0d916302fd"
+      "digest": "fed8342ea46b3d7e9217cca0728164c48908fb06f2b010ca6d8b9fb0e945ee0a2166c24ba4e4b4ad4f21d624e235e9aa"
+    },
+    {
+      "path": "tests/properties/proof-sha384.prop.test.ts",
+      "zone": "tests",
+      "digest": "c9f16da780ae63ac2576f8e8bc5d16377ad6bb53dd323af88724700b3f1f831e8fd9fcfceec8b9784920fe32a45122bb"
     },
     {
       "path": "tests/properties/proof-verifier.prop.test.ts",
       "zone": "tests",
-      "sha256": "e59c6fe5390a2fc605897fe627a027d72296374dcc5f1e9c3da7d711e2f9ee3d"
+      "digest": "9291feffd3a5badb0099d93700cd87b708e811bf9f237cb46ba985886626ee5fd6e53831dc78b2ebbc0af9ac67716e02"
     },
     {
       "path": "tests/properties/query-engine.prop.test.ts",
       "zone": "tests",
-      "sha256": "9985786a5fb1d3d18f6d8a48a04acaf924c832191688211361661ffa89027106"
+      "digest": "63e9664db81871340780f8b7bd6117f8bc6805fab14251d2fa943b53d9aa8204bdb478a75448112c5f54122963d84641"
     },
     {
       "path": "tests/properties/resolve-gate.prop.test.ts",
       "zone": "tests",
-      "sha256": "b8a07ec92d3a7c9250f85e11cbc3bc08756da7b5a5b8ad14c379ef4ccb0a72c8"
+      "digest": "f44c24a284f67e395e04947975d8cc32d49575ef4c5ed3b35768b1a6f170f82560f45550be55b38958bacc3cd545315f"
     },
     {
       "path": "tests/properties/workflow-jobs.prop.test.ts",
       "zone": "tests",
-      "sha256": "00a41d577771731d310ae9546e7ffadcfb0a84b87a13eb3fffc43c4c6ac32224"
+      "digest": "e09b8b818ed3951583705ff2a2ceee40166358021f1d562c3231683197a9950f0741f12dd15ce86812ef9c688a4d769a"
     },
     {
       "path": "tests/unit/action-deploy.test.ts",
       "zone": "tests",
-      "sha256": "a7137e064d7744b85f9b1d48d7989a758b527ccc3c7cd23fdc327bd8357404e7"
+      "digest": "ae207d31fb37a44e826241f29ca59dd8390bfb9acca3cda041354a33ea8d1320cbaa24f102018e9bd0b1e0fe033f9dff"
     },
     {
       "path": "tests/unit/action-marketplace.test.ts",
       "zone": "tests",
-      "sha256": "fa523fb48541bd4e97d499eef0a0fbd67dd9d4602ca41e9733fc5e610cb64aa8"
+      "digest": "7863feabfe3680d9579ad11dacd9e6db0ad4efadff32e2457f63e14689216c39290e8be2e6014cb7b2902a881db650d4"
     },
     {
       "path": "tests/unit/agent-attribution.test.ts",
       "zone": "tests",
-      "sha256": "acc8eea5de96baf4db6be5fd0204eb14fcf294f8c2ef809ee35553b124fc0e04"
+      "digest": "4497393ecf2e259270426ed060c9714da32dc199164dab84e12dcdbbc39dd8a277a70ec9a13af95e748510d3c1d37a9a"
     },
     {
       "path": "tests/unit/agent-shell-tools.test.ts",
       "zone": "tests",
-      "sha256": "50c0718be3b6a971dceb36e36f834f7fbe221ff030981f34f36cd03f6b49fe13"
+      "digest": "a10e352b1711ce7b3e79cf634b6057503f7da1ece5166b5f0e440a3a8c3dd78bd3e987fef3f244505185e5263d0fa898"
     },
     {
       "path": "tests/unit/arch-check.test.ts",
       "zone": "tests",
-      "sha256": "0a1a979c7fdd7bfcbfffcee95877863cac55e5860b9ec58aafd38a66b88d2a0b"
+      "digest": "e7019ea6e8a417522f391f8dbc76bd26916ddb092623d6bbddd602333031fe6261b69855325329a6e7571c62ff7265fb"
     },
     {
       "path": "tests/unit/audit-engine.test.ts",
       "zone": "tests",
-      "sha256": "4609070acb54a3aa5de7b69be93a95fc2c18e98acaa34b0651befde02076ec92"
+      "digest": "0010d0aa346edad219bf1478ae0f87efef3cf5b18b928fe6eae74a2afbe490d381aad32d1881d3998e76be751773fdc2"
     },
     {
       "path": "tests/unit/audit-roundtrip.test.ts",
       "zone": "tests",
-      "sha256": "6632946010972ca11df137b10425eb7b65ff3f2747be3758177ea4b34e9e59fb"
+      "digest": "45135765495f6c1ade75ac3b907bfeb080ab07628f1c349889128c72a77ecba95d48d36a418be0fde0c6063eeba485bc"
     },
     {
       "path": "tests/unit/audit-signal-quality.test.ts",
       "zone": "tests",
-      "sha256": "535b18c374ccffa5c37d119f939d846ff5950d19c693fc430ef77264694c4210"
+      "digest": "087339791cedeff6424f32fd4ee7020540c994aaf964fafc206d8ef4a69af1387a4594599d94fd472507f9a66cce41e9"
     },
     {
       "path": "tests/unit/check-rules.test.ts",
       "zone": "tests",
-      "sha256": "7c51c36f5d72a9cdeb1e86806534f2e7f086252bd14948a19e5d6153903be76c"
+      "digest": "adff8a412598960b17dd3b1a7c5254e9baf142dcee1b33dcbdb0fac1e8bb602c6d054f65998e250e04b4d4593c3f8528"
     },
     {
       "path": "tests/unit/ci-health-skipped.test.ts",
       "zone": "tests",
-      "sha256": "f8cb3f715afe3fc68e8053bd542dfd505640640351097a0896872c099791d32d"
+      "digest": "24fff885084be9d87de3d9f2c1f24c2ecea137b34b6594c27ae9b510208d13baa753158ca559e29960bf410c44a45d41"
     },
     {
       "path": "tests/unit/cli-commands-other-repos.test.ts",
       "zone": "tests",
-      "sha256": "19fe80a2ca1160891acf2c04b1c41778bb77f440ce33d72e7722caedcb43f284"
+      "digest": "1988faad4f75335ed29b85dae41e19569152f8927ee4814a1f249ddd8b629cbc73c7d8aec7edc9b93df38255cefe3cb6"
     },
     {
       "path": "tests/unit/cli.test.ts",
       "zone": "tests",
-      "sha256": "97417a51802077fa733b2acbdeed1c91dc9fd6f25157b3c574af65ae8ce6ed4e"
+      "digest": "9dfbb4c0d8981bc26c6fa57236b29926597e577c29142bc50ee32b398ddac7c0b47fbd74e0e9c032b13092206ef24bfa"
     },
     {
       "path": "tests/unit/economics.test.ts",
       "zone": "tests",
-      "sha256": "e74a602ebceb184fb1089b3e95a4fed839e02451a4b49df3d28f192f0a18b137"
+      "digest": "b7d066dc71810b6053918bfe1913d3449b4e33b2f393c48ee7094447c1dc2285500a60e694f8debf098d4c78c3c353d5"
     },
     {
       "path": "tests/unit/github-collector-rulesets.test.ts",
       "zone": "tests",
-      "sha256": "484f2587cdc4de4b25e4b90878019d81df9be99abcfe96a573e14325ddcf20d4"
+      "digest": "4ca77861558092b2c4519ec96f535b0fdc1569a7dd85c7778e0e1be7d1aa2217dfa40b65b6b87ede50c2677425fd8e4d"
     },
     {
       "path": "tests/unit/github-collector.test.ts",
       "zone": "tests",
-      "sha256": "2b849f3beabb2915ec1070290047834e249872ae954278cfed389f1dbb306135"
+      "digest": "12b04035c7bfd118bfbcbadd684a642ca6b5ac3fdb9dada558708192ec246dd8faee5341239bc25c5d8021317a793369"
     },
     {
       "path": "tests/unit/issue-link-collector.test.ts",
       "zone": "tests",
-      "sha256": "c5b26f806508e7e9372777cd6e8480546bfd0bbf6a8a311d597ec5fdc02d3bf8"
+      "digest": "9c494adc76bb927d5ca81e35637ee8d92374673819ffb126d08f99f4d25cd433ce9447605e9cc734a949b3cf510088b2"
     },
     {
       "path": "tests/unit/issue-link.test.ts",
       "zone": "tests",
-      "sha256": "4dbedd5d7a9a4e4b6808bfb67b70f7f6ceee047bd594f610f6de8f708bd1a193"
+      "digest": "d0039d8bc4d4fb66288ca78e3fc17c182904aa814d29db8d4fcb9c35ff78a9ce8857c145ed23ea99d6b28d83cc838781"
     },
     {
       "path": "tests/unit/json-schema.test.ts",
       "zone": "tests",
-      "sha256": "eb0702d9a30e4a75008b39fa62380fc3cc49e5585b947eb440460325daa120f2"
+      "digest": "3968439d933dab583fced25c0b123b2d78192fae1b9e23a86806ef42cb7abee2bdc99aa7e9b0007500a386863ac8920f"
     },
     {
       "path": "tests/unit/proof-base-ref.test.ts",
       "zone": "tests",
-      "sha256": "7fc7de86dce5e5f7e51eacb84971d5481ab4e0eb426878320eb8b514f346173c"
+      "digest": "577e9892d0ad3b9f36c5eed8566d84a054e4572faa0874f803a097282e080af59be5896b4de27f0c6bf5b6909e7ca49d"
+    },
+    {
+      "path": "tests/unit/proof-sha384.test.ts",
+      "zone": "tests",
+      "digest": "83680946bdeb41d899f03ce62ca1d713fc7b3772e4025f6bfb8d50145a2d9c7af681d15de71aee0df4374278a9a4b5ef"
     },
     {
       "path": "tests/unit/proof-verifier.test.ts",
       "zone": "tests",
-      "sha256": "37559848fdd848f16759b1856f26f80b1aa3aac74195cc58dd04cba66839ebba"
+      "digest": "e60cbbabf24ddd36eeb248dacc27fab38740689074b2991cc47737ab689b86ed5f4608574052eacec314e1662e17b644"
     },
     {
       "path": "tests/unit/query-engine.test.ts",
       "zone": "tests",
-      "sha256": "a4c4469c04acea333b2a3e40535dd39c5692182f90b22264e626c0d1aa0d78f1"
+      "digest": "806faca55b559be3f1be52b14d0b840988c927222439753d0113b072b413032d3f3059959ff4c557288fcceb73274f9b"
     },
     {
       "path": "tests/unit/repo-settings-detection.test.ts",
       "zone": "tests",
-      "sha256": "9804da3f529ccadcf828474074483ba3598174a60b55252fa659de5b82356401"
+      "digest": "f20fea43fb3f54102b06cf9e242b35f354e5acc0811d3546d786bef8fc604c5fcf0c8d52abd9833a8b7f00eca01a1466"
     },
     {
       "path": "tests/unit/resolve-gate.test.ts",
       "zone": "tests",
-      "sha256": "022f47e3350b9137e9179f86396e9c809b792d9adfcb7717c5784f70d4f90bac"
+      "digest": "ca71cfce0d67d69ca47948429f8fb082ef88f2ed2aa504f9bb87b13a27fa25c6e02834c65633cd9a11d2a0cdca183ac5"
     },
     {
       "path": "tests/unit/security-baseline.test.ts",
       "zone": "tests",
-      "sha256": "f02a3cf4130c06a445e352559ee4f494d9ba9a434adefa3fd977cbabd5f9290c"
+      "digest": "3a4b1bda913f5e6360c7f8ff8d09382d52db443008a67f720e1bd2e13f0673b43ad9958ba070d56c4eecfb4b877930bd"
     },
     {
       "path": "tests/unit/site-layout.test.ts",
       "zone": "tests",
-      "sha256": "04e329f5b666315b73bcf20efa4c3780a5a7ee92c6227ae37309cb4535af690f"
+      "digest": "9fc394aa20d1a64507cfc950086102bcd07707277895b9d1a172bebef52cb3068d472daf1f3e770b8bc304012ac971e0"
     },
     {
       "path": "tests/unit/supply-chain-checks.test.ts",
       "zone": "tests",
-      "sha256": "f4ed9da26d3697cbf21c4db15381798ab605c4b90b089bd35684332eb6e6903e"
+      "digest": "6e88043f5383e0d5371daea318aa8e905f8bb1c03113b33628eacd24d3fff42e4797b6af7de65fb1ba9d47ea6c33aaf8"
     },
     {
       "path": "tests/unit/uplift-config.test.ts",
       "zone": "tests",
-      "sha256": "c30c11e814af922ddade932ce56f1df5e39748c197cfd24941667c40d2ea56ae"
+      "digest": "c7486359d6a8e117414414b9af66c617569f088f642dd35bff772a01e3c5e728d53342a32d4fd47e3d9364d756da52ec"
     },
     {
       "path": "tsconfig.json",
       "zone": "harness",
-      "sha256": "e2dd4de342b2394ab9e79031f386adc81dcf96bf08832d805d3a2a32f8b291fa"
+      "digest": "20bceb3126e34f18e4e214597f06b93e00f691654e52094f26f119b4d0b298dd9b1873d71d09150b421a3cc3961af5af"
     },
     {
       "path": "uplift.config.json",
       "zone": "harness",
-      "sha256": "80703abfffd5abbb2abd077aceeff27e5522e6f5358e03d481b945029a913d0e"
+      "digest": "45a63f1a0ff7ef4b54601873e3c518052a10809e1112ab1baa75b66c78d070f16e6af7212a96dee9061e984f4b3ad8f0"
     }
   ]
 }

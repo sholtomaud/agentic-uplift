@@ -7,6 +7,22 @@ live separately in [`PROOF_CHANGELOG.md`](./PROOF_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Changed
+
+- **Proof lock and attestations move to SHA-384** (#34): `proof lock` now
+  writes `proof-lock.json` as `schemaVersion: 2` with `"algorithm": "sha384"`
+  (per-file `digest`, `rootDigest`; the root payload names the algorithm), and
+  `proof attest` appends SHA-384 entries to `PROOF_CHANGELOG.md`. SHA-384 keeps
+  about 192 bits of preimage resistance against Grover-style quantum search,
+  where SHA-256 drops to about 128. Legacy `schemaVersion: 1` SHA-256 locks are
+  still verified with SHA-256, so the PR tamper gate keeps working against a
+  base branch that has not migrated yet. Historical SHA-256 attestations stay
+  valid, the first SHA-384 entry chains onto the last SHA-256 one, and the
+  chain is rejected if it ever drops back to SHA-256. `proof attest` refuses to
+  run against a legacy lock until it is re-sealed. Proof and status JSON gain
+  `hash_algorithm` and `root_digest`; `root_sha256` is deprecated and is null
+  for SHA-384 locks.
+
 ### Added
 
 - **gh secure manual task and weekly drift check** (#28): the cockpit's
