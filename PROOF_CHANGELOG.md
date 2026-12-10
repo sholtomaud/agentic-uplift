@@ -62,3 +62,14 @@ Append-only cryptographic proof ledger. Each entry chains its attestation digest
 - **Summary:** Migrated proof lock and attestation chain to SHA-384 (#34)
 - **Previous Attestation:** `a6bad92c8e7045982a8405a561d156df675f437ce2af8af2a1e5731fb7e3a469`
 - **Attestation SHA-384:** `7bf1affb5f5cf63b1f191a687ca466b07f601dc73649f451f18bacce6d1113ee6941bbc9c153d787f2b6eaa4b53ef910`
+
+## 2026-12-10T07:30:35Z — `2d44fc5` (PASS)
+
+- **Commit:** `2d44fc5`
+- **Timestamp:** `2026-12-10T07:30:35Z`
+- **Hash Algorithm:** `sha384`
+- **Proof Lock Root SHA-384:** `bcaa9a95a7472c099864f3990f221b3056695a48c55130d0c31e9ec49a3e02ba650d02bfa63ce52bc72ce540bc32d06b`
+- **Verdict:** `PASS`
+- **Summary:** Re-run tamper gate on PR label changes (#34)
+- **Previous Attestation:** `7bf1affb5f5cf63b1f191a687ca466b07f601dc73649f451f18bacce6d1113ee6941bbc9c153d787f2b6eaa4b53ef910`
+- **Attestation SHA-384:** `1e9010a55bc5647f968be9f0534ddad8c9a490be9c20d3c5f6a976fe8dc91e7bfa0c5c482b9bba4fdf6c1054e775514e`
