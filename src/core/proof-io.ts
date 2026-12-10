@@ -1,20 +1,22 @@
 /**
  * Filesystem and Git-Ref I/O adapter for Tier-0 Proof-Lock & Changelog Attestation.
- * Layer 2 (`src/core/`): injects `node:crypto` SHA-256 into pure `src/domain/proof-verifier.ts`.
+ * Layer 2 (`src/core/`): injects `node:crypto` SHA-384 (and legacy SHA-256) into pure `src/domain/proof-verifier.ts`.
  */
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  buildProofLockfile,
   createChangelogEntry,
   formatProofChangelogMarkdown,
-  GENESIS_ATTESTATION,
+  genesisAttestation,
   normalizeLineEndings,
+  sealProofLockfile,
   verifyFloorRatchet,
   verifyProofChangelogMarkdown,
   verifySnapshotAgainstLock,
+  type HashFn,
+  type ProofHashers,
 } from '../domain/proof-verifier.ts';
 import {
   DEFAULT_HARNESS_PATHS,
@@ -25,22 +27,46 @@ import {
   type UpliftConfig,
 } from '../shared/contracts.ts';
 import {
+  changelogEntryAttestation,
+  CURRENT_PROOF_HASH_ALGORITHM,
   isProofLockfile,
+  lockAlgorithm,
+  lockRootDigest,
   type ChangelogVerificationResult,
-  type LockedFileEntry,
+  type DigestLockedFileEntry,
+  type DigestProofChangelogEntry,
   type MetricFloors,
   type ObservedMetrics,
-  type ProofChangelogEntry,
+  type ProofHashAlgorithm,
   type ProofLockfile,
   type ProofVerificationReport,
   type TamperViolation,
 } from '../shared/proof-types.ts';
 
-export function sha256Text(text: string): string {
+function digestText(algorithm: ProofHashAlgorithm, text: string): string {
   return crypto
-    .createHash('sha256')
+    .createHash(algorithm)
     .update(normalizeLineEndings(text), 'utf8')
     .digest('hex');
+}
+
+/** Legacy digest: verifies schemaVersion 1 locks and pre-migration attestations. */
+export function sha256Text(text: string): string {
+  return digestText('sha256', text);
+}
+
+/** Current digest for new seals and attestations. */
+export function sha384Text(text: string): string {
+  return digestText('sha384', text);
+}
+
+export const PROOF_HASHERS: ProofHashers = {
+  sha256: sha256Text,
+  sha384: sha384Text,
+};
+
+export function hasherFor(algorithm: ProofHashAlgorithm): HashFn {
+  return PROOF_HASHERS[algorithm];
 }
 
 function toPosix(filePath: string): string {
@@ -107,7 +133,8 @@ export function gitRefResolves(root: string, gitRef: string): boolean {
 
 export function hashVirtualOrFile(
   root: string,
-  entryPath: string
+  entryPath: string,
+  hashFn: HashFn = hasherFor(CURRENT_PROOF_HASH_ALGORITHM)
 ): string | null {
   if (entryPath === 'package.json#scripts') {
     const pkgPath = path.join(root, 'package.json');
@@ -120,7 +147,7 @@ export function hashVirtualOrFile(
           (entry): entry is [string, string] => typeof entry[1] === 'string'
         )
         .sort(([a], [b]) => a.localeCompare(b));
-      return sha256Text(JSON.stringify(Object.fromEntries(sortedEntries)));
+      return hashFn(JSON.stringify(Object.fromEntries(sortedEntries)));
     } catch {
       return null;
     }
@@ -128,7 +155,7 @@ export function hashVirtualOrFile(
 
   const fullPath = path.join(root, entryPath);
   if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) return null;
-  return sha256Text(fs.readFileSync(fullPath, 'utf8'));
+  return hashFn(fs.readFileSync(fullPath, 'utf8'));
 }
 
 export function discoverTestFiles(
@@ -173,28 +200,30 @@ export function generateAndWriteProofLock(
 ): ProofLockfile {
   const config = requireValidUpliftConfig(root);
   const harnessPaths = config?.proofLock.harnessPaths ?? DEFAULT_HARNESS_PATHS;
-  const entries: LockedFileEntry[] = [];
+  const algorithm = CURRENT_PROOF_HASH_ALGORITHM;
+  const hashFn = hasherFor(algorithm);
+  const entries: DigestLockedFileEntry[] = [];
   const seen = new Set<string>();
 
   for (const hPath of harnessPaths) {
     if (seen.has(hPath)) continue;
-    const hash = hashVirtualOrFile(root, hPath);
+    const hash = hashVirtualOrFile(root, hPath, hashFn);
     if (hash !== null) {
-      entries.push({ path: hPath, zone: 'harness', sha256: hash });
+      entries.push({ path: hPath, zone: 'harness', digest: hash });
       seen.add(hPath);
     }
   }
 
   for (const tPath of discoverTestFiles(root, config)) {
     if (seen.has(tPath)) continue;
-    const hash = hashVirtualOrFile(root, tPath);
+    const hash = hashVirtualOrFile(root, tPath, hashFn);
     if (hash !== null) {
-      entries.push({ path: tPath, zone: 'tests', sha256: hash });
+      entries.push({ path: tPath, zone: 'tests', digest: hash });
       seen.add(tPath);
     }
   }
 
-  const lock = buildProofLockfile(entries, floors, sha256Text);
+  const lock = sealProofLockfile(entries, floors, algorithm, hashFn);
   fs.writeFileSync(
     path.join(root, 'proof-lock.json'),
     `${JSON.stringify(lock, null, 2)}\n`
@@ -238,24 +267,37 @@ export function loadAndVerifyProofChangelog(
     return { valid: true, entries: [], headAttestation: null, errors: [] };
   }
   const markdown = fs.readFileSync(filePath, 'utf8');
-  return verifyProofChangelogMarkdown(markdown, sha256Text);
+  return verifyProofChangelogMarkdown(markdown, PROOF_HASHERS);
 }
 
+/**
+ * Appends a SHA-384 attestation. `rootDigest` must come from a SHA-384 lock;
+ * re-seal a legacy lock with `proof lock` first.
+ */
 export function appendProofChangelogEntry(
   root: string,
-  fields: Omit<ProofChangelogEntry, 'previousAttestation' | 'attestationSha256'>
-): ProofChangelogEntry {
+  fields: Omit<
+    DigestProofChangelogEntry,
+    'algorithm' | 'previousAttestation' | 'attestationDigest'
+  >
+): DigestProofChangelogEntry {
   const current = loadAndVerifyProofChangelog(root);
   if (!current.valid) {
     throw new Error(
       `Cannot append to tampered PROOF_CHANGELOG.md: ${current.errors.join('; ')}`
     );
   }
-  const previousAttestation =
-    current.entries.at(-1)?.attestationSha256 ?? GENESIS_ATTESTATION;
+  const algorithm = CURRENT_PROOF_HASH_ALGORITHM;
+  if (algorithm !== 'sha384') {
+    throw new Error(`Unsupported attestation algorithm: ${algorithm}`);
+  }
+  const head = current.entries.at(-1);
+  const previousAttestation = head
+    ? changelogEntryAttestation(head)
+    : genesisAttestation(algorithm);
   const nextEntry = createChangelogEntry(
-    { ...fields, previousAttestation },
-    sha256Text
+    { algorithm, ...fields, previousAttestation },
+    hasherFor(algorithm)
   );
   const nextMarkdown = formatProofChangelogMarkdown([
     ...current.entries,
@@ -352,6 +394,8 @@ export function verifyRepositoryProof(
       checked_at: checkedAt,
       ok: false,
       source,
+      hash_algorithm: null,
+      root_digest: null,
       root_sha256: null,
       locked_files: 0,
       harness_files: 0,
@@ -369,9 +413,16 @@ export function verifyRepositoryProof(
     };
   }
 
+  // Hash with the lock's own algorithm, so a legacy SHA-256 base lock still
+  // gates the PR that migrates it.
+  const algorithm = lockAlgorithm(lock);
+  const lockHashFn = hasherFor(algorithm);
   const lockedFileHashes = new Map<string, string | null>();
   for (const entry of lock.files) {
-    lockedFileHashes.set(entry.path, hashVirtualOrFile(root, entry.path));
+    lockedFileHashes.set(
+      entry.path,
+      hashVirtualOrFile(root, entry.path, lockHashFn)
+    );
   }
 
   const currentTestPaths = discoverTestFiles(root, config);
@@ -389,7 +440,7 @@ export function verifyRepositoryProof(
       allowHarnessChange: options.allowHarnessChange,
       observedMetrics: options.observedMetrics,
     },
-    sha256Text
+    lockHashFn
   );
 
   const allViolations: TamperViolation[] = [
@@ -421,7 +472,9 @@ export function verifyRepositoryProof(
     checked_at: checkedAt,
     ok: allViolations.length === 0,
     source,
-    root_sha256: lock.rootSha256,
+    hash_algorithm: algorithm,
+    root_digest: lockRootDigest(lock),
+    root_sha256: algorithm === 'sha256' ? lockRootDigest(lock) : null,
     locked_files: lock.files.length,
     harness_files: harnessFiles,
     test_files: testFiles,

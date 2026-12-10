@@ -38,7 +38,8 @@ test('CLI audit --json, publish, and query work end-to-end on a fixture reposito
   const lockRes = runCliCmd(['proof', 'lock', '--repo', tmp, '--json'], tmp);
   assert.equal(lockRes.status, 0);
   const lockJson = JSON.parse(lockRes.stdout);
-  assert.equal(lockJson.schemaVersion, 1);
+  assert.equal(lockJson.schemaVersion, 2);
+  assert.equal(lockJson.algorithm, 'sha384');
 
   // Publish JSON API + cockpit into _site
   const pubRes = runCliCmd(

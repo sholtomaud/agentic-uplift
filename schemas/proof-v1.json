@@ -7,6 +7,8 @@
     "checked_at",
     "ok",
     "source",
+    "hash_algorithm",
+    "root_digest",
     "root_sha256",
     "locked_files",
     "harness_files",
@@ -22,7 +24,13 @@
     "checked_at": { "type": "string", "minLength": 10 },
     "ok": { "type": "boolean" },
     "source": { "type": "string", "minLength": 1 },
-    "root_sha256": { "type": ["string", "null"] },
+    "hash_algorithm": { "enum": ["sha256", "sha384", null] },
+    "root_digest": { "type": ["string", "null"], "pattern": "^([0-9a-f]{64}|[0-9a-f]{96})$" },
+    "root_sha256": {
+      "type": ["string", "null"],
+      "deprecated": true,
+      "description": "Set only when hash_algorithm is sha256. Read root_digest instead."
+    },
     "locked_files": { "type": "integer", "minimum": 0 },
     "harness_files": { "type": "integer", "minimum": 0 },
     "test_files": { "type": "integer", "minimum": 0 },

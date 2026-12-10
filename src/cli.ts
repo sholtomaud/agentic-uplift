@@ -54,10 +54,13 @@ import {
   type ResolvedIssueSample,
 } from './shared/economics-types.ts';
 import type { GateIssue, GatePr, GateReport } from './shared/gate-types.ts';
-import type {
-  MetricFloors,
-  ObservedMetrics,
-  ProofVerificationReport,
+import {
+  CURRENT_PROOF_HASH_ALGORITHM,
+  lockAlgorithm,
+  lockRootDigest,
+  type MetricFloors,
+  type ObservedMetrics,
+  type ProofVerificationReport,
 } from './shared/proof-types.ts';
 import type {
   StatusReport,
@@ -458,6 +461,8 @@ async function computeControlPlaneBundle(
     readiness: audit.readiness,
     proof: {
       ok: proof.ok,
+      hash_algorithm: proof.hash_algorithm,
+      root_digest: proof.root_digest,
       root_sha256: proof.root_sha256,
       locked_files: proof.locked_files,
       violations_count: proof.violations.length,
@@ -770,7 +775,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
         console.log(JSON.stringify(lock, null, 2));
       } else {
         console.log(
-          `Sealed proof-lock.json (${lock.files.length} files, rootSha256=${lock.rootSha256.slice(0, 16)}…, floors=${JSON.stringify(floors)})`
+          `Sealed proof-lock.json (${lock.files.length} files, ${lockAlgorithm(lock)} root=${lockRootDigest(lock).slice(0, 16)}…, floors=${JSON.stringify(floors)})`
         );
       }
       return 0;
@@ -778,8 +783,14 @@ export async function runCli(argv: readonly string[]): Promise<number> {
 
     if (subcommand === 'attest') {
       const proof = verifyRepositoryProof(root);
-      if (!proof.ok || !proof.root_sha256) {
+      if (!proof.ok || !proof.root_digest) {
         const msg = 'Cannot attest: proof-lock verification is not clean.';
+        if (jsonMode) console.log(JSON.stringify({ ok: false, error: msg }));
+        else console.error(msg);
+        return 1;
+      }
+      if (proof.hash_algorithm !== CURRENT_PROOF_HASH_ALGORITHM) {
+        const msg = `Cannot attest: proof-lock.json uses ${proof.hash_algorithm ?? 'no'} digests. Re-seal it with \`proof lock\` to move to ${CURRENT_PROOF_HASH_ALGORITHM} first.`;
         if (jsonMode) console.log(JSON.stringify({ ok: false, error: msg }));
         else console.error(msg);
         return 1;
@@ -790,14 +801,14 @@ export async function runCli(argv: readonly string[]): Promise<number> {
       const entry = appendProofChangelogEntry(root, {
         commit: currentGitCommitShort(root),
         timestamp: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
-        rootSha256: proof.root_sha256,
+        rootDigest: proof.root_digest,
         summary,
         verdict,
       });
       if (jsonMode) console.log(JSON.stringify(entry, null, 2));
       else {
         console.log(
-          `Appended attestation ${entry.attestationSha256.slice(0, 16)}… to PROOF_CHANGELOG.md`
+          `Appended ${entry.algorithm} attestation ${entry.attestationDigest.slice(0, 16)}… to PROOF_CHANGELOG.md`
         );
       }
       return 0;
@@ -813,7 +824,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
       console.log(JSON.stringify(report, null, 2));
     } else if (report.ok) {
       console.log(
-        `Proof lock INTACT (${report.source}, ${report.locked_files} files, root=${report.root_sha256?.slice(0, 16)}…).`
+        `Proof lock INTACT (${report.source}, ${report.locked_files} files, ${report.hash_algorithm} root=${report.root_digest?.slice(0, 16)}…).`
       );
     } else {
       console.error(

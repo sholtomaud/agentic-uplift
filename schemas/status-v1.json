@@ -84,7 +84,13 @@
       ],
       "properties": {
         "ok": { "type": "boolean" },
-        "root_sha256": { "type": ["string", "null"] },
+        "hash_algorithm": { "enum": ["sha256", "sha384", null] },
+        "root_digest": { "type": ["string", "null"], "pattern": "^([0-9a-f]{64}|[0-9a-f]{96})$" },
+        "root_sha256": {
+          "type": ["string", "null"],
+          "deprecated": true,
+          "description": "Set only when hash_algorithm is sha256. Read root_digest instead."
+        },
         "locked_files": { "type": "integer", "minimum": 0 },
         "violations_count": { "type": "integer", "minimum": 0 },
         "changelog_valid": { "type": "boolean" },
