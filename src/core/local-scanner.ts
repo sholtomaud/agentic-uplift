@@ -160,12 +160,37 @@ function detectGitRepositoryName(root: string): string {
   return path.basename(root);
 }
 
-function detectDefaultBranch(root: string): string {
-  const res = spawnSync('git', ['symbolic-ref', '--short', 'HEAD'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
-  return res.status === 0 && res.stdout.trim() ? res.stdout.trim() : 'main';
+function gitOutput(root: string, args: readonly string[]): string | null {
+  const res = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  return res.status === 0 && res.stdout.trim() ? res.stdout.trim() : null;
+}
+
+/**
+ * The repository's default branch, never the checked-out one: `origin/HEAD`
+ * when the clone recorded it, else `origin/main` / `origin/master` (CI
+ * checkouts often lack `origin/HEAD`), else a local `main` / `master`, else
+ * `main`.
+ */
+export function detectDefaultBranch(root: string): string {
+  const originHead = gitOutput(root, [
+    'symbolic-ref',
+    '--quiet',
+    '--short',
+    'refs/remotes/origin/HEAD',
+  ]);
+  if (originHead?.startsWith('origin/')) return originHead.slice('origin/'.length);
+  const candidates = [
+    'refs/remotes/origin/main',
+    'refs/remotes/origin/master',
+    'refs/heads/main',
+    'refs/heads/master',
+  ];
+  for (const ref of candidates) {
+    if (gitOutput(root, ['rev-parse', '--verify', '--quiet', ref]) !== null) {
+      return ref.slice(ref.lastIndexOf('/') + 1);
+    }
+  }
+  return 'main';
 }
 
 function isHooksPathConfigured(root: string): boolean {
