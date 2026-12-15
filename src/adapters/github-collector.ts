@@ -131,6 +131,14 @@ export async function collectGitHubTelemetry(
   extraAgentLogins: readonly string[] = [],
   now = new Date()
 ): Promise<GitHubTelemetry> {
+  // The repository's own default branch wins over the local guess, which
+  // can't see a default other than main/master without origin/HEAD.
+  const rawRepo = await client.rest(`/repos/${repository}`);
+  const apiDefaultBranch =
+    isRecord(rawRepo) && typeof rawRepo.default_branch === 'string' && rawRepo.default_branch
+      ? rawRepo.default_branch
+      : '';
+  const defaultBranch = apiDefaultBranch || baseProfile.defaultBranch;
   const [
     rawIssues,
     rawPulls,
@@ -139,31 +147,27 @@ export async function collectGitHubTelemetry(
     protectionRes,
     rawCommits,
     rulesRes,
-    rawRepo,
     rawLabels,
     pagesRes,
   ] = await Promise.all([
       client.rest(`/repos/${repository}/issues?state=all&per_page=100`),
       client.rest(`/repos/${repository}/pulls?state=all&per_page=100`),
       client.rest(
-        `/repos/${repository}/actions/runs?branch=${encodeURIComponent(baseProfile.defaultBranch)}&per_page=50`
+        `/repos/${repository}/actions/runs?branch=${encodeURIComponent(defaultBranch)}&per_page=50`
       ),
       client.rest(`/repos/${repository}/releases?per_page=30`),
       client.restWithStatus(
-        `/repos/${repository}/branches/${encodeURIComponent(baseProfile.defaultBranch)}/protection`
+        `/repos/${repository}/branches/${encodeURIComponent(defaultBranch)}/protection`
       ),
       client.rest(
-        `/repos/${repository}/commits?sha=${encodeURIComponent(baseProfile.defaultBranch)}&per_page=100`
+        `/repos/${repository}/commits?sha=${encodeURIComponent(defaultBranch)}&per_page=100`
       ),
       // Rulesets are invisible to the legacy endpoint above (it answers 404
       // for a ruleset-only branch); this one lists active ruleset rules and
       // is readable with the default GITHUB_TOKEN.
       client.restWithStatus(
-        `/repos/${repository}/rules/branches/${encodeURIComponent(baseProfile.defaultBranch)}`
+        `/repos/${repository}/rules/branches/${encodeURIComponent(defaultBranch)}`
       ),
-      // Repository settings a maintainer turns on by hand, so the manual
-      // commands can show them as done.
-      client.rest(`/repos/${repository}`),
       client.rest(`/repos/${repository}/labels?per_page=100`),
       client.restWithStatus(`/repos/${repository}/pages`),
     ]);
@@ -375,6 +379,7 @@ export async function collectGitHubTelemetry(
   const enrichedProfile: RepoProfile = {
     ...baseProfile,
     repository,
+    defaultBranch,
     branchProtectionEnabled,
     labelNames,
     pagesEnabled,
